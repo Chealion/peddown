@@ -1,0 +1,22 @@
+title: Pedestrian Down
+description: Pedestrian and cyclist incidents reported by @yyctransport in Calgary.
+license: Open Government Licence - Calgary
+license_url: https://data.calgary.ca/Transportation-Transit/Traffic-Incidents/35ra-9556/
+source: Calgary Open Data 35ra-9556
+source_url: https://data.calgary.ca/Transportation-Transit/Traffic-Incidents/35ra-9556/
+databases:
+  incidents:
+    queries:
+      incidents_by_year:
+        sql: |-
+          select substr(start_dt, 1, 4) as year, count(*) as incidents
+          from traffic_incidents
+          group by year
+          order by year desc
+      by_quadrant:
+        sql: |-
+          select quadrant, count(*) as incidents
+          from traffic_incidents
+          where quadrant is not null
+          group by quadrant
+          order by incidents desc

@@ -1,0 +1,24 @@
+[Unit]
+Description=Datasette read-only browser for peddown incidents
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=datasette
+Group=datasette
+WorkingDirectory=/app
+ExecStart=/opt/datasette/.local/bin/datasette serve /app/incidents.db \
+  -h 127.0.0.1 -p 8000 \
+  --setting sql_time_limit_ms 500 \
+  --setting default_page_size 50 \
+  -m /app/datasette-metadata.yml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

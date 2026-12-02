@@ -17,6 +17,7 @@ This is deployed on exe.dev - using lazy, manually repeatable instructions using
     scp peddown peddown.exe.xyz:/app/
     scp -r systemd peddown.exe.xyz:/app/
     scp -r creds.env.example peddown.exe.xyz:/app/
+    scp deploy/datasette-metadata.yml peddown.exe.xyz:/app/
     ```
 
 4. SSH to the VM to configure your credentials and set up the systemd service and timer:
@@ -38,7 +39,7 @@ This is deployed on exe.dev - using lazy, manually repeatable instructions using
     ```
     sudo su
     cd /app
-    cp -r systemd/peddown* /etc/systemd/service/
+    cp systemd/*.service systemd/*.timer /etc/systemd/system/
     sudo systemctl daemon-reload
     sudo systemctl enable --now peddown.timer peddown.service
     ```
@@ -55,6 +56,21 @@ This is deployed on exe.dev - using lazy, manually repeatable instructions using
     ```
     systemctl list-timers peddown.timer
     journalctl -u peddown.service
+    ```
+
+7. Deploy [Datasette](https://datasette.io/) to give a browser view of the incident database. Access it via https://peddown.exe.xyz:8000
+
+    ```
+    curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin sh
+    sudo useradd -r -m -d /opt/datasette -s /usr/sbin/nologin datasette
+    sudo chmod 755 /opt/datasette
+    sudo -u datasette -H /usr/local/bin/uv tool install datasette \
+      --with datasette-cluster-map --with datasette-vega
+    sudo chmod 755 /app && sudo chmod 644 /app/incidents.db
+
+    sudo cp /app/systemd/datasette.service /etc/systemd/system/
+    sudo systemctl daemon-reload && sudo systemctl enable --now datasette.service
+    /opt/datasette/.local/bin/datasette plugins
     ```
 
 ## Upgrades/Updates
@@ -74,6 +90,13 @@ ssh peddown.exe.xyz "mv /app/peddown.new /app/peddown && chmod +x /app/peddown"
 3. Verify
 ```bash
 ssh peddown.exe.xyz "sudo systemctl start peddown.service && journalctl -u peddown.service -n 30 --no-pager"
+```
+
+### Upgrade/Update Datasette
+
+```bash
+ssh peddown.exe.xyz "sudo /usr/local/bin/uv self update"
+ssh peddown.exe.xyz "sudo -u datasette -H /usr/local/bin/uv tool upgrade datasette && sudo systemctl restart datasette"
 ```
 
 ## Threads credential bootstrapping
